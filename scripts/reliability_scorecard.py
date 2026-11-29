@@ -26,6 +26,7 @@ METRICS = (
     ("Origin snapshot", "OriginHealthy"),
     ("Cluster", "ClusterHealthy"),
     ("NIDS", "NidsHealthy"),
+    ("mybuilds", "MybuildsHealthy"),
     ("Probe execution", "ProbeExecutionHealthy"),
 )
 APPLICATION_WORKFLOWS = {
