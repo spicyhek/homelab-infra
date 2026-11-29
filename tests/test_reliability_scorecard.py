@@ -64,7 +64,7 @@ class ReliabilityScorecardTests(unittest.TestCase):
             runner=runner,
         )
 
-        self.assertEqual(len(results), 5)
+        self.assertEqual(len(results), 6)
         self.assertEqual(results[0].healthy_samples, 54)
         self.assertEqual(results[0].reported_samples, 57)
         self.assertEqual(results[0].expected_samples, 60)
