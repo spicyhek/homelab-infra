@@ -14,7 +14,7 @@ configMapGenerator:
 
 images:
   - name: ghcr.io/spicyhek/mybuilds
-    digest: sha256:a3a2baa564cfb9a6f065f7f9f51c977d5ed46c612d811edc97d030c8d7f27f8d
+    digest: sha256:d5be335a09a6e58f3c1c2e8971dfce0c15c137d9a50c711eda75994bb6be6b78
 
 patches:
   - path: release-patch.yml
