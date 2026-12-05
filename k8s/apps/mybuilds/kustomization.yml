@@ -11,6 +11,12 @@ configMapGenerator:
     namespace: default
     files:
       - litestream.yml
+  # The service map (README, "Service map"). Its hash suffix restarts the
+  # pod, so an edit here is tracked as a mybuilds config release.
+  - name: mybuilds-services
+    namespace: default
+    files:
+      - services.json
 
 images:
   - name: ghcr.io/spicyhek/mybuilds

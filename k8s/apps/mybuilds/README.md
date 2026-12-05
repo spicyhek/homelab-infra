@@ -59,6 +59,18 @@ first list and rebuilds the pod steps from object timestamps, which the UI
 labels *reconstructed*. The new pod then verifies its own public URL, which
 is why the AWS probe stays the independent check of mybuilds.
 
+## Service map
+
+[`services.json`](services.json) lists the services mybuilds tracks: each
+one's repository, release workflow and job names, Argo CD Application,
+workload and public check (mybuilds' `internal/services/services.go`). It is
+mounted from the `mybuilds-services` ConfigMap and named by
+`MYBUILDS_SERVICES_FILE`. Since mybuilds 1.14.0 the image has no built-in map,
+so without the file it logs a warning and tracks nothing.
+
+Editing the file changes the ConfigMap's hash suffix, which restarts the
+pod. That deploy shows up in mybuilds as a config release of mybuilds.
+
 ## Secrets
 
 Both are created by hand and never stored in Git.
@@ -124,7 +136,7 @@ unset token
 An Application reports to mybuilds once it carries the four
 `notifications.argoproj.io/subscribe.mybuilds-*.mybuilds` annotations, as
 [`personal-site.yml`](../../argocd/applications/personal-site.yml) does, and
-is in mybuilds' service map. GitHub's webhook page lists each delivery and its
+is in mybuilds' [service map](#service-map). GitHub's webhook page lists each delivery and its
 response, which is the quickest check after the first push.
 
 ## Ingestion buffer

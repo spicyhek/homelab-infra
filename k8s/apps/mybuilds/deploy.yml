@@ -129,6 +129,10 @@ spec:
               value: /data/mybuilds.db
             - name: MYBUILDS_LOG_LEVEL
               value: info
+            # The tracked services (README, "Service map"). Without it
+            # mybuilds tracks nothing.
+            - name: MYBUILDS_SERVICES_FILE
+              value: /etc/mybuilds/services.json
             - name: MYBUILDS_GITHUB_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef:
@@ -203,6 +207,9 @@ spec:
             # SQLite spills large sorts to a temp directory.
             - name: tmp
               mountPath: /tmp
+            - name: services
+              mountPath: /etc/mybuilds
+              readOnly: true
             # Where client-go's in-cluster config looks for the token.
             - name: kube-api-access
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
@@ -222,6 +229,9 @@ spec:
         - name: litestream-config
           configMap:
             name: mybuilds-litestream
+        - name: services
+          configMap:
+            name: mybuilds-services
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
