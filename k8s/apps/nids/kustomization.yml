@@ -6,7 +6,7 @@ resources:
 
 images:
   - name: ghcr.io/spicyhek/mynids
-    digest: sha256:857f8e9e79e81212f57ed2953c3fc9312b6595156ffa4b623a519fa12feab029
+    digest: sha256:5d313b17f58dbd18d9f6897cbb3f0d3d9c31b6e779497e248d89ffb2712d7991
 
 patches:
   - path: release-patch.yml

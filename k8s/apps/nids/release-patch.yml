@@ -5,19 +5,19 @@ metadata:
   name: nids
   namespace: default
   annotations:
-    mybuilds.brendanmanley.com/release-id: "mynids/c89dddb/production/42"
-    mybuilds.brendanmanley.com/source-sha: "c89dddba60f03262569cffba0c060e5e4a9d33c6"
-    mybuilds.brendanmanley.com/artifact-digest: "sha256:857f8e9e79e81212f57ed2953c3fc9312b6595156ffa4b623a519fa12feab029"
+    mybuilds.brendanmanley.com/release-id: "mynids/3c9ebc0/production/43"
+    mybuilds.brendanmanley.com/source-sha: "3c9ebc02e7505c0779459e64de7ef456541221b9"
+    mybuilds.brendanmanley.com/artifact-digest: "sha256:5d313b17f58dbd18d9f6897cbb3f0d3d9c31b6e779497e248d89ffb2712d7991"
 spec:
   template:
     metadata:
       annotations:
-        mybuilds.brendanmanley.com/release-id: "mynids/c89dddb/production/42"
-        mybuilds.brendanmanley.com/source-sha: "c89dddba60f03262569cffba0c060e5e4a9d33c6"
-        mybuilds.brendanmanley.com/artifact-digest: "sha256:857f8e9e79e81212f57ed2953c3fc9312b6595156ffa4b623a519fa12feab029"
+        mybuilds.brendanmanley.com/release-id: "mynids/3c9ebc0/production/43"
+        mybuilds.brendanmanley.com/source-sha: "3c9ebc02e7505c0779459e64de7ef456541221b9"
+        mybuilds.brendanmanley.com/artifact-digest: "sha256:5d313b17f58dbd18d9f6897cbb3f0d3d9c31b6e779497e248d89ffb2712d7991"
     spec:
       containers:
         - name: web
           env:
             - name: RELEASE_ID
-              value: "mynids/c89dddb/production/42"
+              value: "mynids/3c9ebc0/production/43"
