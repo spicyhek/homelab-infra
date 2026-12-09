@@ -64,6 +64,11 @@ and DNS recovered, and `MybuildsHealthy` returned to `OK` at 16:46:33.
   Pods on worker2 kept working.
 - **Backups:** Litestream on worker2 also lost DNS. It resumed compaction at
   16:45:49, but the S3 replica's state during the outage was not checked.
+- **NIDS:** 20 false attack alerts (17 DOS_DDOS, 3 OTHER_ATTACK) between 06:02 and
+  16:37, all from the control plane's own traffic. Eight came from the gateway
+  restart and twelve from the lost pod network to worker2. None was a real
+  attack. The patterns are recorded under "Known false positives in shadow" in
+  [`docs/nids-shadow-model.md`](../nids-shadow-model.md).
 - **Alerting:** 40 alarm transitions, each sending an SNS email: 39 between 06:04
   and 07:38 and the final `OK` at 16:46. `MybuildsHealthy` sat in `ALARM` for
   10h41m, and nothing re-notified while it did.
@@ -94,6 +99,9 @@ and DNS recovered, and `MybuildsHealthy` returned to `OK` at 16:46:33.
   in-cluster service.
 - **06:08:33–06:08:58:** `OriginHealthy`, `NidsHealthy`, `SiteHealthy` and
   `ClusterHealthy` returned to `OK`.
+- **06:09:00:** The control plane's cloudflared Pod made its first unanswered
+  connection to the status-api Pod on worker2 (`10.42.1.124:3000`), according
+  to the NIDS sensor's Zeek `conn.log`. These continued until 16:42:01.
 - **06:12:16–07:38:16:** Intermittent read timeouts on `site`, `origin`, `nids`
   and `cluster` (119 in 87 runs). `ClusterHealthy` flapped nine times,
   `OriginHealthy` four times and `SiteHealthy` twice.
@@ -141,7 +149,12 @@ and DNS recovered, and `MybuildsHealthy` returned to `OK` at 16:46:33.
    the agent uses whatever interface it detects at startup. Why VXLAN to that
    address failed while host traffic did not was not determined: worker2's
    journal and Wi-Fi state could not be inspected. Whether worker1 could still
-   reach worker2's Pods was not tested.
+   reach worker2's Pods was not tested. The NIDS sensor, which decodes flannel's
+   VXLAN, shows the overlay failed in both directions. Before 06:00, about 4,070
+   VXLAN flows an hour came from 192.168.1.143 to the control plane. From 07:00
+   there were none, while the control plane kept sending 1,600–1,800 an hour to
+   that address. Over the same period the control plane's connections to
+   worker1's Pods completed normally.
 3. **Contributing condition: cluster DNS had one replica, on the control
    plane.** Losing the path to one node took away DNS for every Pod on worker2,
    and with it SQS, S3 and in-cluster service lookups. Node and Pod health stayed
@@ -150,7 +163,12 @@ and DNS recovered, and `MybuildsHealthy` returned to `OK` at 16:46:33.
    Cloudflare kept routing some requests to worker2's connector, which had
    working edge connections but could not resolve the origin services. Those
    requests hung until the probe's timeout, producing the 06:12–07:38 flapping.
-   Why that traffic stopped after 07:38 was not determined.
+   Why that traffic stopped after 07:38 was not determined. The control plane's
+   own connector was also affected: from 06:09 to 16:42 its connection attempts
+   to Pods on worker2 went unanswered. That included 1,522 attempts to the
+   status-api Pod on port 3000 and, at 16:36, the mybuilds Pod on port 8080.
+   So requests the control plane's connector sent to a Service with endpoints on
+   worker2 failed as well.
 5. **Contributing condition: the long-running alarm got no attention for 10.5
    hours.** Alerting worked: `MybuildsHealthy` went to `ALARM` within two
    minutes. But it arrived among 39 morning notifications, most of them flaps
@@ -178,7 +196,7 @@ without a reservation. It takes effect once installed on each worker and
 | --- | --- | --- | --- |
 | P1 | Run `host/worker/install.sh --restart-k3s-agent` (merged in #117) on worker2 and worker1; confirm the node InternalIP and flannel `public-ip` both equal the `eth0` address | Operator | Open |
 | P1 | Reserve DHCP addresses for the workers' `eth0` MACs (`88:a2:9e:a8:82:70`, `88:a2:9e:a8:82:a6`), then pin `node-ip` in `host/worker/91-network.yaml` | Operator | Open |
-| P1 | Add a check that resolves a cluster name and reaches a Pod on every node, so lost overlay or DNS on one node raises an alarm instead of only a service-level timeout | Operator | Open |
+| P1 | Add a check that resolves a cluster name and reaches a Pod on every node, so lost overlay or DNS on one node raises an alarm instead of only a service-level timeout. The NIDS sensor's `conn.log` already shows the signal from about 06:09: outer VXLAN to one node with nothing coming back, and every connection to that node's pod CIDR `S0` | Operator | Open |
 | P2 | Re-notify, or escalate, when an alarm stays in `ALARM` for more than an hour | Operator | Open |
 | P2 | Run CoreDNS with replicas on more than one node, or add a node-local DNS cache, so one node's overlay loss does not remove its DNS | Operator | Open |
 | P2 | Check that the Litestream S3 replica for mybuilds is current, and whether SQS messages were waiting during the outage | Operator | Open |
@@ -198,9 +216,15 @@ The timeline comes from these records:
 - the control plane's flannel forwarding and neighbor tables
 - node conditions and annotations
 - DNS tests from short-lived Pods on each node
+- the NIDS sensor's Zeek `conn.log` on the control plane (hourly files for
+  04:00–16:59), and the NIDS alert rows for 06:00–16:59, read on December 8
+  after the incident
 
 worker2's journal, interface state and Wi-Fi configuration were not inspected
 before or after the reboot. That is why the claim that the overlay ran over Wi-Fi
 is an inference from MAC addresses. The gateway's logs, Cloudflare's request
 analytics, the SQS queue depth and the S3 replica were not examined. When worker2
-started using 192.168.1.143 is unknown.
+started using 192.168.1.143 is unknown. The worker2 Pod IPs in the NIDS records
+(`10.42.1.124`, `10.42.1.168`) were reassigned by the reboot. They are matched to
+status-api and mybuilds by port and by the list of Pods on worker2, not by a
+Pod listing from the time.

@@ -192,7 +192,12 @@ The image must be `sha-4160e63…` or later (mynids #12), which already runs wit
        history `ShR`. Tailscale reaches DERP relays by IP from its DERP map, so `dns.log` has no lookup for them. To
        tell this case apart, look for other connections to the same IP in the same minute: `http.log` shows
        `GET /generate_204` from `Go-http-client/1.1` answered 204 (Tailscale's captive-portal check), and `conn.log`
-       usually shows STUN to UDP 3478.
+       usually shows STUN to UDP 3478. It recurred in a new form on 2026-12-08 06:06 PST (2 alerts at 0.54, bucket
+       2026-12-08T14:00Z) while Tailscale reconnected after the gateway restart in
+       [postmortem 2026-12-08](postmortems/2026-12-08-gateway-restart-worker2-overlay-loss.md): unanswered SYNs to
+       `172.237.61.197:443` and `176.58.93.154:443` (`S0`, history `S`, 2 packets, no reply), among 22–26 such
+       attempts per IP in 5 minutes. The same IPs had STUN on UDP 3478 and, for one of them, `GET /generate_204`
+       on port 80.
      - OTHER_ATTACK on DNS retries over TCP that the router refuses. Seen in operation on 2026-11-25 13:49–13:52 PST
        (3 alerts at 0.61–0.64, bucket 2026-11-25T21:00Z). When the router (`192.168.1.254`, `2600:1700:38c0:a2e0::1`)
        doesn't answer a UDP query, here `github.com AAAA`, the control plane's resolver retries over TCP/53. The router
@@ -203,6 +208,44 @@ The image must be `sha-4160e63…` or later (mynids #12), which already runs wit
        CoreDNS (an `_grpc_config.argocd-repo-server` lookup appears in the same seconds). Lookups of the
        `homelab-backups-…` S3 bucket were happening at the same time too. To tell this case apart, check that the source is the control plane, the destination is the
        router on TCP 53, `conn_state` is `REJ` and `dns.log` has unanswered UDP queries (no `rcode`) just before.
+       It recurred on 2026-12-08 06:08:16 PST (3 alerts at 0.62, bucket 2026-12-08T14:00Z), two minutes after the
+       gateway came back from the restart in
+       [postmortem 2026-12-08](postmortems/2026-12-08-gateway-restart-worker2-overlay-loss.md), under mynids 2.1.0.
+       The refused-attempt rule did not clear them. The stored rows do not keep the window features, so which of the
+       rule's limits they exceeded was not checked.
+     - DOS_DDOS on the control plane's unanswered connection attempts to the router on TCP 1400 while the gateway
+       restarts. Seen in operation on 2026-12-08 06:02:52–06:03:03 PST (3 alerts at 0.64–1.00, bucket
+       2026-12-08T14:00Z), during the gateway outage in
+       [postmortem 2026-12-08](postmortems/2026-12-08-gateway-restart-worker2-overlay-loss.md). Control plane →
+       `192.168.1.254:1400`, `S0`, history `S`, 2 packets, no reply. In the 06:00 PST hour the control plane sent 17
+       of these that went unanswered and 43 that the router refused once it was back (`REJ`, not flagged), plus 49
+       unanswered UDP 5351 (NAT-PMP/PCP) queries. Smaller sets appeared in the 08:00 and 16:00 PST hours and none in
+       the hours before 06:00, so the traffic follows network changes. UDP 5351 suggests Tailscale's port-mapping
+       probe; the sending process was not confirmed. To tell this case apart, check that the source is the control
+       plane, the destination is the router on TCP 1400 or UDP 5351, and the gateway was unreachable at the time
+       (the network guard logs `gateway-unreachable`).
+     - DOS_DDOS on the control plane's unanswered connection attempts to Pods on a node whose pod network is down.
+       Benign as traffic, but a real outage signal. Seen in operation on 2026-12-08 08:42–12:35 PST (11 alerts at
+       0.55–0.85, buckets 16:00Z–20:00Z) and 16:36:55 PST (1 alert at 0.94, bucket 2026-12-09T00:00Z), while the
+       VXLAN overlay to worker2 was down
+       ([postmortem 2026-12-08](postmortems/2026-12-08-gateway-restart-worker2-overlay-loss.md)). The source is the
+       control plane's cloudflared Pod (`10.42.0.209`) and the destinations are Pods in worker2's pod CIDR
+       (`10.42.1.0/24`): `10.42.1.124:3000` (status-api's port) and `10.42.1.168:8080` (mybuilds' port).
+       Every attempt is `S0`, history `S`, 2 packets, no reply. Because the sensor decodes flannel VXLAN, `conn.log`
+       shows the failure directly:
+       - The control plane made 530–1,030 unanswered connections an hour to Pods on worker2 from 06:09 to 16:42 PST,
+         1,522 of them to `10.42.1.124:3000`. Before 06:00 it made none (worker2's Pods called the control plane, not
+         the other way round).
+       - Outer VXLAN (UDP 8472, service `vxlan`) from the control plane to worker2's `192.168.1.143` continued at
+         1,600–1,800 flows an hour, but return traffic from `.143` fell from about 4,070 an hour to none from 07:00
+         PST on.
+       - Connections from the control plane to worker1's Pods (`10.42.2.0/24`) completed (`SF`) the whole time.
+
+       The model flagged 11 of the 1,522 attempts to `10.42.1.124:3000`, and the lone-SYN rule did not clear them. To tell this
+       case apart, check that the source is in the control plane's pod CIDR (`10.42.0.0/24`), every destination is
+       in one other node's pod CIDR, all attempts are `S0`, and `conn.log` shows outer VXLAN to that node with none
+       coming back. Treat it as an outage to fix, not an attack: check the node's overlay and DNS
+       (`kubectl get nodes -o wide`, a test Pod on that node).
 
 ## Roll back
 
