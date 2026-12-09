@@ -1,0 +1,5 @@
+# Managed by homelab-infra: host/worker
+# Keep the VXLAN overlay and node address on the wired interface. With no
+# node-ip set, K3s takes the node IP from flannel-iface, so a new DHCP lease on
+# eth0 is followed on the next agent start instead of falling back to wlan0.
+flannel-iface: eth0

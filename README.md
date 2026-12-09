@@ -92,6 +92,7 @@ and the retained [Docker Compose configuration](legacy/compose/docker-compose.ym
 ## Operational records
 
 - [Control-plane Ethernet recovery and K3s startup protection](host/control-plane/README.md)
+- [Worker flannel pinning to Ethernet](host/worker/README.md)
 - [Postmortem: control-plane network failure and health-probe flapping](docs/postmortems/2026-10-16-control-plane-network-and-probe-flapping.md)
 - [Postmortem: worker unavailability and control-plane Ethernet loss](docs/postmortems/2026-10-20-worker-unavailability-and-control-plane-ethernet-loss.md)
 - [Postmortem: repeated control-plane Ethernet and IPv4 address loss](docs/postmortems/2026-10-22-control-plane-ethernet-address-loss.md)
