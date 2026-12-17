@@ -1,23 +1,23 @@
-# Rewritten by the mynids release workflow on every promotion.
+# Rewritten by mybuilds' bump-gitops action on every promotion.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nids
   namespace: default
   annotations:
-    mybuilds.brendanmanley.com/release-id: "mynids/3c9ebc0/production/43"
-    mybuilds.brendanmanley.com/source-sha: "3c9ebc02e7505c0779459e64de7ef456541221b9"
-    mybuilds.brendanmanley.com/artifact-digest: "sha256:5d313b17f58dbd18d9f6897cbb3f0d3d9c31b6e779497e248d89ffb2712d7991"
+    mybuilds.brendanmanley.com/release-id: "mynids/49f8746/production/44"
+    mybuilds.brendanmanley.com/source-sha: "49f874663e3c75ed3e1bdfbf37cdfb5cdc68504c"
+    mybuilds.brendanmanley.com/artifact-digest: "sha256:e23f84c33e7fabd7146b5b00177d4b883deb02cf9f90978702ae8ca060d13659"
 spec:
   template:
     metadata:
       annotations:
-        mybuilds.brendanmanley.com/release-id: "mynids/3c9ebc0/production/43"
-        mybuilds.brendanmanley.com/source-sha: "3c9ebc02e7505c0779459e64de7ef456541221b9"
-        mybuilds.brendanmanley.com/artifact-digest: "sha256:5d313b17f58dbd18d9f6897cbb3f0d3d9c31b6e779497e248d89ffb2712d7991"
+        mybuilds.brendanmanley.com/release-id: "mynids/49f8746/production/44"
+        mybuilds.brendanmanley.com/source-sha: "49f874663e3c75ed3e1bdfbf37cdfb5cdc68504c"
+        mybuilds.brendanmanley.com/artifact-digest: "sha256:e23f84c33e7fabd7146b5b00177d4b883deb02cf9f90978702ae8ca060d13659"
     spec:
       containers:
         - name: web
           env:
             - name: RELEASE_ID
-              value: "mynids/3c9ebc0/production/43"
+              value: "mynids/49f8746/production/44"
