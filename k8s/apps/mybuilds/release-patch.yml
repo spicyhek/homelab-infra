@@ -1,23 +1,23 @@
-# Rewritten by the mybuilds release workflow on every promotion.
+# Rewritten by mybuilds' bump-gitops action on every promotion.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mybuilds
   namespace: default
   annotations:
-    mybuilds.brendanmanley.com/release-id: "mybuilds/c9a8277/production/48"
-    mybuilds.brendanmanley.com/source-sha: "c9a827750187fc999a2f0d3725d5ec9f711831aa"
-    mybuilds.brendanmanley.com/artifact-digest: "sha256:62aa79c55bc0319749129178446f72b5a518ed37667cd2e6835b305cb6832473"
+    mybuilds.brendanmanley.com/release-id: "mybuilds/ec0e14b/production/50"
+    mybuilds.brendanmanley.com/source-sha: "ec0e14b73cc0fcbb9754473e7c03f5a28a5b94d8"
+    mybuilds.brendanmanley.com/artifact-digest: "sha256:6642bf11f0255f24b1c4fa81c7fb6ac345ce5f50d989f0c1f8790b122926adb9"
 spec:
   template:
     metadata:
       annotations:
-        mybuilds.brendanmanley.com/release-id: "mybuilds/c9a8277/production/48"
-        mybuilds.brendanmanley.com/source-sha: "c9a827750187fc999a2f0d3725d5ec9f711831aa"
-        mybuilds.brendanmanley.com/artifact-digest: "sha256:62aa79c55bc0319749129178446f72b5a518ed37667cd2e6835b305cb6832473"
+        mybuilds.brendanmanley.com/release-id: "mybuilds/ec0e14b/production/50"
+        mybuilds.brendanmanley.com/source-sha: "ec0e14b73cc0fcbb9754473e7c03f5a28a5b94d8"
+        mybuilds.brendanmanley.com/artifact-digest: "sha256:6642bf11f0255f24b1c4fa81c7fb6ac345ce5f50d989f0c1f8790b122926adb9"
     spec:
       containers:
         - name: mybuilds
           env:
             - name: RELEASE_ID
-              value: "mybuilds/c9a8277/production/48"
+              value: "mybuilds/ec0e14b/production/50"
