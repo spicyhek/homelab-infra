@@ -6,7 +6,7 @@ resources:
 
 images:
   - name: ghcr.io/spicyhek/homelab-hosted-personal-site
-    digest: sha256:a7ad41bd51c3b90e28cfbabbc4868fac0799f97faa335c017927c8a927492377
+    digest: sha256:9e47c86303b0c75e85508ac7c6604b6c473e8830c7788ef94d45ebb845252b09
 
 patches:
   - path: release-patch.yml
