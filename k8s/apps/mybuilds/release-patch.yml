@@ -5,19 +5,19 @@ metadata:
   name: mybuilds
   namespace: default
   annotations:
-    mybuilds.brendanmanley.com/release-id: "mybuilds/6b74fc9/production/54"
-    mybuilds.brendanmanley.com/source-sha: "6b74fc951a982325b4aa1746c60445b963570dcc"
-    mybuilds.brendanmanley.com/artifact-digest: "sha256:27266257d7bd212e80073bde7f85b0f4fed1ec0c83c5d4a8ba5d11f3572330e8"
+    mybuilds.brendanmanley.com/release-id: "mybuilds/8417608/production/56"
+    mybuilds.brendanmanley.com/source-sha: "8417608145cb53b062d1d1a6bb33d3c330f853ed"
+    mybuilds.brendanmanley.com/artifact-digest: "sha256:99b93d8c4f2a7f0ca4c861ad4e90b7e052ec1e972e09d850f1a83d8917676e84"
 spec:
   template:
     metadata:
       annotations:
-        mybuilds.brendanmanley.com/release-id: "mybuilds/6b74fc9/production/54"
-        mybuilds.brendanmanley.com/source-sha: "6b74fc951a982325b4aa1746c60445b963570dcc"
-        mybuilds.brendanmanley.com/artifact-digest: "sha256:27266257d7bd212e80073bde7f85b0f4fed1ec0c83c5d4a8ba5d11f3572330e8"
+        mybuilds.brendanmanley.com/release-id: "mybuilds/8417608/production/56"
+        mybuilds.brendanmanley.com/source-sha: "8417608145cb53b062d1d1a6bb33d3c330f853ed"
+        mybuilds.brendanmanley.com/artifact-digest: "sha256:99b93d8c4f2a7f0ca4c861ad4e90b7e052ec1e972e09d850f1a83d8917676e84"
     spec:
       containers:
         - name: mybuilds
           env:
             - name: RELEASE_ID
-              value: "mybuilds/6b74fc9/production/54"
+              value: "mybuilds/8417608/production/56"
