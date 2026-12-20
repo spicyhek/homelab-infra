@@ -143,8 +143,10 @@ resource "aws_lambda_function" "backup" {
   role          = aws_iam_role.backup[0].arn
   handler       = "handler.lambda_handler"
   runtime       = "python3.12"
-  timeout       = 60
-  memory_size   = 256
+  # Downloading, gunzipping and quick_check-ing a 200 MB+ backup ran into the
+  # old 60 s / 256 MB limits from October 2026 on; network and CPU scale with memory.
+  timeout     = 300
+  memory_size = 1024
   ephemeral_storage {
     size = var.backup_ephemeral_storage_mb
   }

@@ -6,7 +6,9 @@ on:
       - ".github/workflows/reliability-scorecard.yml"
       - "docs/postmortems/**"
       - "scripts/reliability_scorecard.py"
+      - "terraform/reliability-control-plane/lambda/backup/handler.py"
       - "terraform/reliability-control-plane/lambda/probe/handler.py"
+      - "tests/test_reliability_backup.py"
       - "tests/test_reliability_probe.py"
       - "tests/test_reliability_scorecard.py"
   schedule:
@@ -46,6 +48,9 @@ jobs:
 
       - name: Run probe tests
         run: python -m unittest discover -s tests -p "test_reliability_probe.py" -v
+
+      - name: Run backup validator tests
+        run: python -m unittest discover -s tests -p "test_reliability_backup.py" -v
 
   collect:
     name: Collect rolling seven-day reliability metrics
