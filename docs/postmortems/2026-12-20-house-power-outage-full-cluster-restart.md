@@ -265,7 +265,7 @@ plane until `copyutil` is fixed (see the P1 below).
 | P1 | Fit the Pi 5 RTC battery and enable charging (`dtparam=rtc_bbat_vchg=…` for a rechargeable cell), so the control plane boots with the right time | Operator | Open |
 | P1 | Save the time to disk on every node and restore it at boot (for example, `fake-hwclock`, or a periodic save of the time), so a worker's boot clock is at most minutes stale and certificates stay valid | Operator | Open |
 | P1 | Give chrony a LAN time source: serve time from the control plane to the workers (`allow 192.168.1.0/24`) once it has a battery RTC, and keep a non-NTS fallback for the first sync. Find out why chrony made no attempt for about nine minutes after DHCP | Operator | Open |
-| P1 | Fix `inspect_network()` so that `[]` from `ip -j -4` returns `missing-address`, and add a unit test for it | Operator | Open |
+| P1 | Fix `inspect_network()` so that `[]` from `ip -j -4` returns `missing-address`, and add a unit test for it | Operator | Done ([#131](https://github.com/spicyhek/homelab-infra/pull/131)) |
 | P1 | Make `copyutil` idempotent (`ln -sf`) or upgrade to an Argo CD release that fixes it, and bring the Argo CD installation under Git | Operator | Open |
 | P2 | Alert when Argo CD Applications are `Unknown` or `Degraded`, or when argocd-repo-server is not ready | Operator | Open |
 | P2 | Set journald `SyncIntervalSec` to about 30s on all nodes, and make room under `SystemMaxUse` on the control plane, so logs from before a crash survive | Operator | Open |
