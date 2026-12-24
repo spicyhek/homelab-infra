@@ -5,7 +5,7 @@
 - **Investigation started:** 2026-12-23T19:50:58-08:00
 - **Recovered:** 2026-12-23T20:00:58-08:00
 - **Closed:** unknown
-- **Status:** Resolved; the network guard fix is installed, but the stall can recur until the kernel is upgraded
+- **Status:** Resolved; the network guard fix and the fixed kernel are installed, other follow-ups open
 
 All timeline times are PST. Start is the first failure in the records: at
 18:19:20 a worker2 lease update timed out and the control plane's tunnel
@@ -40,6 +40,9 @@ The operator cycled the link by hand at 20:00:29. The port sent again at once,
 the address returned nine seconds later, and every external check passed at
 20:00:58, 1 hour 42 minutes after the start.
 
+Later that evening the control plane was upgraded to Ubuntu 26.04 and a kernel
+that contains the upstream fix for this fault.
+
 ## Impact
 
 - **mybuilds:** down for the whole incident. It failed 100 of 101 probe runs,
@@ -60,9 +63,15 @@ the address returned nine seconds later, and every external check passed at
   `kube-state-metrics` could not reach the API and went into
   `CrashLoopBackOff` until 20:01:58. Its restart count reached 51, some of which
   may predate this incident.
-- **NIDS:** 43 `DOS_DDOS` alerts in the 18:00 hour, against none in the hours
-  before and after. They were not triaged. The control plane's unanswered
-  connections to worker Pods raised the same label on December 8.
+- **NIDS:** 45 `DOS_DDOS` alerts, all false positives caused by this incident.
+  43 came between 18:19:49 and 18:20:01: 41 from worker1 and 2 from worker2, all
+  unanswered connection attempts to the Kubernetes API at `192.168.1.122:6443`.
+  The other 2 came at 20:00:50, ten seconds after the workers became `Ready`:
+  short API connections that worker2 opened and reset. This differs from
+  December 8, when the alerts were on the control plane's connections to worker
+  Pods. Both patterns are described in the
+  [NIDS runbook](../nids-shadow-model.md). Zeek recorded little traffic during
+  the stall, so the NIDS had reduced coverage until the port recovered.
 - **Alerting:** 24 alarm transitions (12 `ALARM`, 12 `OK`). `ClusterHealthy` and
   `MybuildsHealthy` stayed in `ALARM` throughout; the other 20 transitions were
   `SiteHealthy`, `NidsHealthy` and `OriginHealthy` flapping. Nothing re-notified
@@ -109,6 +118,19 @@ the address returned nine seconds later, and every external check passed at
 - **20:01:33–20:01:54:** `MybuildsHealthy`, then `ClusterHealthy`, returned to
   `OK`.
 
+Follow-up maintenance the same evening, not counted in the incident's duration:
+- **20:11:** The corrected network guard was installed.
+- **20:44:45:** k3s was stopped after an etcd snapshot, ahead of the upgrade.
+- **About 21:03:** The control plane rebooted, still on the old kernel. k3s was
+  running again at 21:04:24, but `argocd-repo-server` did not recover.
+- **21:36:59–23:06:42:** The release upgrade to Ubuntu 26.04 installed its
+  packages, including `linux-image-7.0.0-1024-raspi`.
+- **23:08–23:10:** The control plane rebooted into the new kernel. `eth0`
+  regained carrier at 23:10:44.
+- **23:13:54:** The last alarm raised by the reboot returned to `OK`.
+- **23:16:18:** The operator had deleted the stuck `argocd-repo-server` Pod; its
+  replacement was created, and started 15 seconds later.
+
 ## Causes
 
 1. **Triggering cause: the Pi 5's Ethernet port stopped transmitting.**
@@ -139,9 +161,9 @@ the address returned nine seconds later, and every external check passed at
    `missing-address` as a new fault, which cleared its progress. With only the
    inspection bug fixed, it would have waited another 60 seconds and
    reconfigured again before cycling the link, adding about 90 seconds.
-5. **Contributing condition: the control plane's kernel has no fix available.**
-   It runs Ubuntu 25.10, which is past its support window, with
-   `6.17.0-1021-raspi`. No newer version is offered. Ubuntu 26.04 has the fix
+5. **Contributing condition: the control plane's kernel had no fix available.**
+   It ran Ubuntu 25.10, which was past its support window, with
+   `6.17.0-1021-raspi`. No newer version was offered. Ubuntu 26.04 has the fix
    from `linux-raspi` 7.0.0-1023.
 6. **Contributing condition: cut-off workers kept receiving public traffic.**
    Their cloudflared connectors reached Cloudflare through their own working
@@ -182,20 +204,42 @@ read-only there against a real interface with no IPv4 address, and returned
 seconds after it first sees a stall like this one. The full recovery has not been
 tested on a real stall.
 
+### Kernel upgrade
+
+The operator upgraded the control plane from Ubuntu 25.10 to 26.04 that evening.
+It has run `7.0.0-1024-raspi` since 23:10. The installed package's changelog
+lists the fix, `net: macb: add TX stall timeout callback to recover from lost
+TSTART`. At 23:58, `eth0` had sent about 650,000 packets with no errors and an
+empty queue. All three nodes were `Ready` and every Pod was healthy. That is 48
+minutes of running, and the stall was intermittent, so it does not yet show that
+the fault is gone.
+
+The two reboots had side effects:
+- All five endpoint and cluster alarms fired on each reboot. `ClusterHealthy` was
+  in `ALARM` from 20:46:54, two minutes after k3s was stopped, to 21:06:54, and
+  again from 23:10:54 to 23:13:54. The others cleared within about three minutes
+  each time.
+- After the first reboot, `argocd-repo-server`'s `copyutil` init container failed
+  with `/bin/ln: Already exists` until its Pod was deleted, so Argo CD could not
+  render new commits for about 2 hours 12 minutes. This repeats the
+  [December 20](2026-12-20-house-power-outage-full-cluster-restart.md) failure,
+  whose P1 fix is still open. It will probably happen again on later reboots.
+
 ## Follow-up actions
 
 | Priority | Action | Owner | Status |
 | --- | --- | --- | --- |
 | P0 | Fix both network guard bugs ([#131](https://github.com/spicyhek/homelab-infra/pull/131)) and install the fix on the control plane. This also completes the December 20 `inspect_network()` action | Operator | Done |
-| P1 | Upgrade the control plane to Ubuntu 26.04 with `linux-raspi` 7.0.0-1024 or later. Users of the fixed kernel still report rare stalls, but they end after about 5 seconds | Operator | Open |
+| P1 | Upgrade the control plane to Ubuntu 26.04 with `linux-raspi` 7.0.0-1024 or later. Users of the fixed kernel still report rare stalls, but they end after about 5 seconds | Operator | Done December 23; `7.0.0-1024-raspi` running |
 | P1 | Give the control plane a static `192.168.1.122/24`, so that a reconfigure does not remove the address (open since October 20) | Operator | Open |
 | P1 | Test the guard's full recovery with a planned fault, including the case where the reconfigure loses the address (overlaps the open October 22 validation action) | Operator | Open |
 | P1 | Re-notify or escalate when an alarm stays in `ALARM` (open as a P2 since December 8) | Operator | Open |
 | P1 | Stop workers without cluster DNS from serving tunnel traffic: run CoreDNS on more than one node or add a node-local cache, and make cloudflared's health depend on reaching the cluster (extends a December 8 action) | Operator | Open |
 | P2 | Alert when `eth0`'s sent-packet counter stops while its received-packet counter rises, and when `homelab-network-guard.service` fails repeatedly | Operator | Open |
-| P2 | If stalls recur before the upgrade, try turning off TSO, GSO and scatter-gather on `eth0`, a workaround reported by other users | Operator | Deferred |
+| P1 | Fix `copyutil` so that `argocd-repo-server` survives a control-plane reboot (open since December 20) | Operator | Open |
+| P2 | If stalls recur on the new kernel, try turning off TSO, GSO and scatter-gather on `eth0`, a workaround reported by other users | Operator | Deferred |
 | P2 | Decide whether mybuilds should be able to move off worker2, for example by restoring its Litestream replica on another node | Operator | Open |
-| P2 | Triage the 43 `DOS_DDOS` alerts from the 18:00 hour (bucket `2026-12-24T02:00Z`) | Operator | Open |
+| P2 | Triage the 43 `DOS_DDOS` alerts from the 18:00 hour (bucket `2026-12-24T02:00Z`) and the 2 from the 20:00 hour (bucket `2026-12-24T04:00Z`). All 45 were false positives | Operator | Done |
 
 ## Evidence and limits
 
@@ -207,12 +251,14 @@ The timeline comes from these records:
 - the logs of all three cloudflared connectors
 - the probe Lambda's CloudWatch Logs, one run per minute, and the CloudWatch
   alarm history
-- the NIDS hourly alert counts
+- the NIDS hourly alert counts, the 45 alert rows, and the Zeek connection logs
+  for the 18:00 and 20:00 hours
+- for the upgrade: the apt, dpkg and release-upgrade logs, the k3s unit's journal,
+  the boot list and the installed kernel's changelog
 
 These were not available or not checked:
 - The NIC's registers and driver state, so the driver fault is not proven.
 - The switch's port counters.
-- The individual NIDS alert rows.
 - Whether SQS messages waited while mybuilds was down. Its queue consumer and
   Litestream both restarted normally.
 - Cloudflare's analytics for real visitors.
