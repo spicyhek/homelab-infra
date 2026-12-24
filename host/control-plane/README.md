@@ -19,6 +19,9 @@ each completed check. A healthy check runs only `ip` and a wired gateway ping.
 - A present address with failed wired gateway probes is recoverable only if a
   probe to the same gateway over `wlan0` succeeds. This distinguishes a stalled
   wired path from a gateway outage and works after moving to static addressing.
+- A stalled wired path that loses its address, including when the reconfigure
+  itself drops the DHCP lease, counts as one continuing fault: the 60-second
+  window does not restart and the next check cycles the link.
 - At most one link cycle is permitted in ten minutes, even if the network briefly
   recovers between failures. The cooldown is saved before lowering the link.
 - Missing physical carrier, an unexpected IPv4 address, or failure to reach the
