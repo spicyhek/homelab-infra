@@ -246,6 +246,25 @@ The image must be `sha-4160e63…` or later (mynids #12), which already runs wit
        in one other node's pod CIDR, all attempts are `S0`, and `conn.log` shows outer VXLAN to that node with none
        coming back. Treat it as an outage to fix, not an attack: check the node's overlay and DNS
        (`kubectl get nodes -o wide`, a test Pod on that node).
+     - DOS_DDOS on the workers' unanswered connection attempts to the Kubernetes API while the control plane cannot
+       transmit. Benign as traffic, but a real outage signal. Seen in operation on 2026-12-23 18:19:49–18:20:01 PST
+       (43 alerts at 1.00, bucket 2026-12-24T02:00Z), during the Ethernet stall in
+       [postmortem 2026-12-23](postmortems/2026-12-23-control-plane-ethernet-transmit-stall.md). worker1
+       (`192.168.1.78`, 41 alerts) and worker2 (`192.168.1.158`, 2 alerts) → `192.168.1.122:6443`, all `S0`, history
+       `S`, 1–5 packets, no reply. This is the reverse direction of the 2026-12-08 case above. The control plane
+       still received, so Zeek saw the attempts arrive: 62 from worker1 and 24 from worker2 between 18:19:44 and
+       18:20:01, and none after that. The lone-SYN rule did not clear the 43, probably because worker1 exceeded its
+       limit of 10 same-service connections in 60 s; the stored rows do not keep the window features, so this was
+       not checked. To tell this case apart, check that the sources are only the workers' node addresses, the
+       destination is the control plane on TCP 6443, every attempt is `S0`, and the network guard logs
+       `wired-unreachable` at the same time.
+     - DOS_DDOS on a worker's short API connections just after the control plane comes back. Seen in operation on
+       2026-12-23 20:00:50 PST (2 alerts at 0.83 and 0.88, bucket 2026-12-24T04:00Z), 10 seconds after both workers
+       became `Ready` in the same incident. worker2 → `192.168.1.122:6443`, TLS, `RSTO`, histories `ShADadR` and
+       `ShADadFRR`, under 0.1 s, 1,690 bytes sent and 2,664 received on both. The worker reset them itself; what it
+       was doing was not checked. To tell this case apart, check that the source is a worker, the handshake
+       completed, and most of the worker's other connections to 6443 around then ended normally (`SF`, 22 of 25
+       here).
 
 ## Roll back
 
