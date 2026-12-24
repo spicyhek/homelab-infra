@@ -17,6 +17,8 @@ ADDRESS = "192.168.1.122"
 GATEWAY = "192.168.1.254"
 FAILURE_SECONDS = 60
 COOLDOWN_SECONDS = 600
+# Local wired faults that a reconfigure or link cycle can repair.
+RECOVERABLE = ("missing-address", "wired-unreachable")
 STATE_PATH = Path("/run/homelab-network-guard/state.json")
 
 
@@ -33,9 +35,14 @@ def inspect_network():
     if result.returncode:
         raise RuntimeError(f"cannot inspect {INTERFACE}: {result.stderr.strip()}")
     interfaces = json.loads(result.stdout)
-    if len(interfaces) != 1 or interfaces[0].get("ifname") != INTERFACE:
+    # With -4, ip prints [] for an existing interface that has no IPv4 address.
+    # A nonexistent interface exits nonzero and is rejected above.
+    if interfaces == []:
+        addresses = []
+    elif len(interfaces) == 1 and interfaces[0].get("ifname") == INTERFACE:
+        addresses = [entry["local"] for entry in interfaces[0].get("addr_info", [])]
+    else:
         raise RuntimeError("unexpected interface inspection result")
-    addresses = [entry["local"] for entry in interfaces[0].get("addr_info", [])]
     # A different IPv4 address may indicate a DHCP/configuration change. Alert,
     # but do not repeatedly bounce a working interface to force a preferred IP.
     if not carrier:
@@ -88,12 +95,17 @@ def recover(state, now, status):
 
     if state.get("status") != status:
         LOG.warning("wired network unhealthy: %s", status)
-        state = {key: value for key, value in state.items() if key == "last_cycle"}
-        state.update(status=status, failed_since=now)
+        # Reconfiguring a stalled NIC drops its DHCP address, which turns
+        # wired-unreachable into missing-address. That is the same fault, so keep
+        # its start time and recovery stage and let the next tick cycle the link.
+        if not (state.get("status") in RECOVERABLE and status in RECOVERABLE):
+            state = {key: value for key, value in state.items() if key == "last_cycle"}
+            state["failed_since"] = now
+        state["status"] = status
 
     # Carrier loss needs a physical link; a changed address needs operator review.
     # A router that stops answering on both interfaces is not a local NIC fault.
-    if status not in ("missing-address", "wired-unreachable"):
+    if status not in RECOVERABLE:
         return state
     if now - state["failed_since"] < FAILURE_SECONDS:
         return state

@@ -17,9 +17,10 @@ SPEC.loader.exec_module(guard)
 
 class NetworkInspectionTests(unittest.TestCase):
     def inspect(self, addresses, carrier="1", wired_ping=0, wifi_ping=0):
+        # Real `ip -j -4` output is [] when the interface has no IPv4 address.
         response = Mock(returncode=0, stdout=json.dumps([
             {"ifname": "eth0", "addr_info": [{"local": ip} for ip in addresses]}
-        ]))
+        ] if addresses else []))
         runner = Mock(side_effect=[response, Mock(returncode=wired_ping),
                                    Mock(returncode=wifi_ping)])
         with patch.object(Path, "read_text", return_value=carrier), \
@@ -40,6 +41,7 @@ class NetworkInspectionTests(unittest.TestCase):
         status, runner = self.inspect([guard.ADDRESS], carrier="0")
         self.assertEqual(status, "no-carrier")
         self.assertEqual(runner.call_count, 1)
+        self.assertEqual(self.inspect([], carrier="0")[0], "no-carrier")
 
     def test_wifi_distinguishes_stalled_wired_path_from_router_outage(self):
         self.assertEqual(self.inspect([guard.ADDRESS], wired_ping=1)[0],
@@ -52,6 +54,15 @@ class NetworkInspectionTests(unittest.TestCase):
                 patch.object(guard, "run", return_value=Mock(returncode=1, stderr="error")):
             with self.assertRaises(RuntimeError):
                 guard.inspect_network()
+
+    def test_unexpected_interface_fails_closed(self):
+        for output in ([{"ifname": "wlan0"}], [{"ifname": "eth0"}, {"ifname": "wlan0"}]):
+            with self.subTest(output=output), \
+                    patch.object(Path, "read_text", return_value="1"), \
+                    patch.object(guard, "run", return_value=Mock(
+                        returncode=0, stdout=json.dumps(output))):
+                with self.assertRaises(RuntimeError):
+                    guard.inspect_network()
 
 
 class RecoveryTests(unittest.TestCase):
@@ -86,6 +97,23 @@ class RecoveryTests(unittest.TestCase):
             call("networkctl", "renew", "eth0"),
         ])
         self.assertEqual(guard.load_state()["last_cycle"], 190)
+
+    def test_address_lost_by_reconfigure_continues_to_cycle(self):
+        # December 23: a stalled NIC lost its DHCP address when reconfigured.
+        state = guard.recover({}, 100, "wired-unreachable")
+        state = guard.recover(state, 160, "wired-unreachable")
+        self.actions.assert_called_once_with("networkctl", "reconfigure", "eth0")
+        self.actions.reset_mock()
+        guard.recover(state, 190, "missing-address")
+        self.assertEqual(self.actions.call_args_list[0],
+                         call("ip", "link", "set", "dev", "eth0", "down"))
+
+    def test_unrecoverable_fault_restarts_the_failure_window(self):
+        state = guard.recover({}, 100, "wired-unreachable")
+        state = guard.recover(state, 130, "gateway-unreachable")
+        state = guard.recover(state, 160, "wired-unreachable")
+        guard.recover(state, 219, "wired-unreachable")
+        self.actions.assert_not_called()
 
     def test_reconfiguration_success_avoids_cycle(self):
         state = guard.recover({"status": "missing-address", "failed_since": 0},
