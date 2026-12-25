@@ -64,6 +64,7 @@ jobs:
             const changed = files.some(({ filename, previous_filename: previousFilename }) =>
               [filename, previousFilename].filter(Boolean).some((path) =>
                 path.startsWith("k8s/") ||
+                path === "scripts/kubeconform_retry.sh" ||
                 path === ".github/workflows/kubernetes.yml"
               )
             );
@@ -161,7 +162,7 @@ jobs:
         shell: bash
         run: |
           # The default schemas do not include CustomResourceDefinition.
-          kubeconform \
+          bash scripts/kubeconform_retry.sh \
             -kubernetes-version "${KUBERNETES_VERSION}" \
             -strict \
             -skip CustomResourceDefinition \
@@ -242,7 +243,7 @@ jobs:
       - name: Validate observability manifests
         shell: bash
         run: |
-          kubeconform \
+          bash scripts/kubeconform_retry.sh \
             -kubernetes-version "${KUBERNETES_VERSION}" \
             -strict \
             -summary \
@@ -298,7 +299,7 @@ jobs:
       - name: Validate Argo CD applications
         shell: bash
         run: |
-          kubeconform \
+          bash scripts/kubeconform_retry.sh \
             -kubernetes-version "${KUBERNETES_VERSION}" \
             -schema-location default \
             -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/${CRD_CATALOG_REVISION}/argoproj.io/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
