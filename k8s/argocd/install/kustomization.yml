@@ -1,0 +1,12 @@
+# The Argo CD installation itself. Argo CD does not sync this directory: apply
+# it by hand after merging (see README.md).
+#
+# Use v3.3.7 or later. Before that, argocd-repo-server's copyutil init container
+# ran `ln -s` without `-f` and crash-looped after every node reboot.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: argocd
+
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.3.19/manifests/install.yaml
