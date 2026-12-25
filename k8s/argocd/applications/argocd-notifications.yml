@@ -1,5 +1,5 @@
 # Argo CD Notifications triggers, templates and services. Argo CD itself is
-# installed by hand; this only manages argocd-notifications-cm.
+# applied by hand from ../install; this only manages argocd-notifications-cm.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

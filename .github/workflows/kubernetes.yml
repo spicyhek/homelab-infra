@@ -102,6 +102,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: argocd-install
+            path: k8s/argocd/install
           - name: argocd-notifications
             path: k8s/argocd/notifications
           - name: cloudflared
@@ -158,9 +160,11 @@ jobs:
       - name: Validate manifests
         shell: bash
         run: |
+          # The default schemas do not include CustomResourceDefinition.
           kubeconform \
             -kubernetes-version "${KUBERNETES_VERSION}" \
             -strict \
+            -skip CustomResourceDefinition \
             -summary \
             "${RUNNER_TEMP}/${{ matrix.name }}.yml"
 
